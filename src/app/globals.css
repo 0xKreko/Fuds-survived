@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+:root {
+  --bg-concrete: #0b0c0e;
+  --bg-panel: #13161b;
+  --bg-elevated: #1a1e25;
+  --border-steel: #2a303b;
+  --text-chalk: #f5f5f0;
+  --text-muted: #a1a8b5;
+  --accent-hazard: #f5c518;
+  --accent-rage: #ff3b30;
+  --accent-build: #22c55e;
+}
+
+@theme inline {
+  --color-background: var(--bg-concrete);
+  --color-foreground: var(--text-chalk);
+  --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-display: var(--font-anton), Impact, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+body {
+  background-color: var(--bg-concrete);
+  color: var(--text-chalk);
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+  background-image:
+    radial-gradient(circle at 20% 0%, rgba(245, 197, 24, 0.06), transparent 40%),
+    radial-gradient(circle at 85% 20%, rgba(255, 59, 48, 0.05), transparent 35%),
+    linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+}
+
+.hazard-tape {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #f5c518 0px,
+    #f5c518 14px,
+    #111317 14px,
+    #111317 28px
+  );
+}
+
+.concrete-card {
+  background: linear-gradient(180deg, #14171d 0%, #101217 55%, #0c0e12 100%);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+@keyframes stamp-slam {
+  0% {
+    opacity: 0;
+    transform: scale(2.1) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+}
+
+.animate-stamp {
+  animation: stamp-slam 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes flap-tick {
+  0% {
+    transform: scaleY(0.86);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.animate-flap {
+  animation: flap-tick 0.14s ease-out;
+}
