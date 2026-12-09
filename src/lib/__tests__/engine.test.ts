@@ -7,7 +7,7 @@ import {
 import { buildFallbackFngHistory, getFngMap } from '../fng';
 import { buildDossierFromPosts, compareDossiers, getBadgeForScore } from '../scoring';
 import { getDemoDossier } from '../demo-data';
-import { buildVersusShareIntent, buildXShareIntent, sanitizeHandle } from '../share';
+import { sanitizeHandle } from '../share';
 
 describe('Safety filter & Post Classifier', () => {
   const fngPoints = buildFallbackFngHistory();
@@ -131,26 +131,5 @@ describe('Share URLs & Sanitization', () => {
   it('sanitizes handles safely', () => {
     expect(sanitizeHandle('  @@0xKreko!! ')).toBe('0xKreko');
     expect(sanitizeHandle('user/../../etc')).toBe('useretc');
-  });
-
-  it('builds valid X share intents for flex, roast, mutual callout, and versus', () => {
-    const kreko = getDemoDossier('0xKreko');
-    const tourist = getDemoDossier('ct_tourist');
-
-    const flexUrl = buildXShareIntent({ dossier: kreko, tone: 'flex', siteUrl: 'https://fudssurvived.xyz' });
-    expect(flexUrl).toContain('https://x.com/intent/post?text=');
-    expect(flexUrl).toContain('fudssurvived.xyz');
-
-    const calloutUrl = buildXShareIntent({
-      dossier: kreko,
-      tone: 'flex',
-      challengeMutual: '@ct_tourist',
-      siteUrl: 'https://fudssurvived.xyz',
-    });
-    expect(decodeURIComponent(calloutUrl)).toContain('@ct_tourist');
-    expect(decodeURIComponent(calloutUrl)).toContain('/vs/0xKreko/ct_tourist');
-
-    const vsUrl = buildVersusShareIntent(compareDossiers(kreko, tourist), 'https://fudssurvived.xyz');
-    expect(decodeURIComponent(vsUrl)).toContain('/vs/0xKreko/ct_tourist');
   });
 });

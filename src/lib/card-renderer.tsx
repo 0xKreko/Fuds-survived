@@ -1,111 +1,39 @@
 /* eslint-disable @next/next/no-img-element, jsx-a11y/alt-text */
 import React from 'react';
 import { ImageResponse } from 'next/og';
-import { CardTone, Dossier, VersusResult } from '@/types/dossier';
+import { CardTone, ToughnessReport, VersusReport } from '@/types/toughness';
 import { getOgFonts, resolveAvatarDataUri } from './og-fonts';
 
 export type CardFormat = 'feed' | 'story' | 'og';
 
-function formatFlapDigits(n: number): string[] {
-  return String(Math.max(0, Math.min(999, Math.round(n))))
-    .padStart(3, '0')
-    .split('');
-}
-
-function HazardTape({ height = 18 }: { height?: number }) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        width: '100%',
-        height,
-        backgroundImage:
-          'repeating-linear-gradient(-45deg, #F5C518 0px, #F5C518 18px, #111316 18px, #111316 36px)',
-        borderTop: '2px solid #000',
-        borderBottom: '2px solid #000',
-      }}
-    />
-  );
-}
-
-function SplitFlapUnit({
-  digit,
-  size = 'lg',
-}: {
-  digit: string;
-  size?: 'lg' | 'md' | 'sm';
-}) {
-  const dims =
-    size === 'lg'
-      ? { w: 122, h: 158, fs: 118 }
-      : size === 'md'
-        ? { w: 84, h: 110, fs: 82 }
-        : { w: 66, h: 86, fs: 62 };
-
-  return (
-    <div
-      style={{
-        display: 'flex',
-        position: 'relative',
-        width: dims.w,
-        height: dims.h,
-        background: 'linear-gradient(180deg, #1E2127 0%, #14171C 49%, #0E1014 51%, #181B20 100%)',
-        border: '2px solid #323741',
-        borderRadius: 10,
-        alignItems: 'center',
-        justifyContent: 'center',
-        boxShadow: '0 10px 24px rgba(0,0,0,0.65)',
-        overflow: 'hidden',
-      }}
-    >
-      <span
-        style={{
-          fontFamily: 'Anton',
-          fontSize: dims.fs,
-          lineHeight: 1,
-          color: '#F5F5F0',
-          letterSpacing: 2,
-        }}
-      >
-        {digit}
-      </span>
-      {/* Mechanical horizontal hinge split */}
-      <div
-        style={{
-          display: 'flex',
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: '50%',
-          height: 3,
-          background: '#050608',
-        }}
-      />
-    </div>
-  );
-}
-
-export async function renderDossierImage(params: {
-  dossier: Dossier;
+export async function renderToughnessImage(params: {
+  report: ToughnessReport;
   format: CardFormat;
   tone: CardTone;
-  hideRage: boolean;
-  rageIdx: number;
+  hideReceipt: boolean;
+  receiptIdx: number;
   domainLabel?: string;
 }): Promise<ImageResponse> {
-  const { dossier, format, tone, hideRage, rageIdx } = params;
-  const domain = params.domainLabel || 'fudssurvived.xyz';
+  const { report, format, tone, hideReceipt, receiptIdx } = params;
+  const domain = params.domainLabel || 'fuds-survived.vercel.app';
   const fonts = getOgFonts();
-  const avatarDataUri = await resolveAvatarDataUri(dossier.avatarUrl);
-  const digits = formatFlapDigits(dossier.fudsSurvived);
+  const [avatarDataUri, artDataUri] = await Promise.all([
+    resolveAvatarDataUri(report.avatarUrl),
+    resolveAvatarDataUri(report.artPath),
+  ]);
 
-  const verdict = tone === 'roast' ? dossier.verdictRoast : dossier.verdictFlex;
-  const punchline = tone === 'roast' ? dossier.punchlineRoast : dossier.punchlineFlex;
-  const safeIdx =
-    dossier.rageExhibits.length > 0
-      ? Math.abs(rageIdx) % dossier.rageExhibits.length
-      : 0;
-  const ragePost = !hideRage ? dossier.rageExhibits[safeIdx] ?? null : null;
+  const headline = tone === 'roast' ? report.headlineRoast : report.headlineFlex;
+  const verdict = tone === 'roast' ? report.verdictRoast : report.verdictFlex;
+  const safeReceiptIdx =
+    report.receipts.length > 0 ? Math.abs(receiptIdx) % report.receipts.length : 0;
+  const receipt = !hideReceipt ? report.receipts[safeReceiptIdx] ?? null : null;
+
+  const pillars = [
+    { label: 'BEAR CONSISTENCY', val: report.pillars.consistency, max: 30 },
+    { label: 'RED-DAY GRIT', val: report.pillars.redDayGrit, max: 25 },
+    { label: 'CONVICTION STREAK', val: report.pillars.streak, max: 25 },
+    { label: 'BUILDER SIGNAL', val: report.pillars.builderSignal, max: 20 },
+  ];
 
   // --- OG WIDE FORMAT (1200 x 630) ---
   if (format === 'og') {
@@ -117,176 +45,173 @@ export async function renderDossierImage(params: {
             flexDirection: 'column',
             width: '100%',
             height: '100%',
-            background: 'linear-gradient(135deg, #0D0F12 0%, #15181E 60%, #0A0B0E 100%)',
-            color: '#F5F5F0',
+            background: '#070708',
+            color: '#F2ECE1',
             fontFamily: 'Space Grotesk',
-            position: 'relative',
           }}
         >
-          <HazardTape height={16} />
+          <div
+            style={{
+              display: 'flex',
+              height: 10,
+              width: '100%',
+              background: 'linear-gradient(90deg, #E11D2E 0%, #F5B700 55%, #D9FF00 100%)',
+            }}
+          />
           <div
             style={{
               display: 'flex',
               flex: 1,
-              padding: '34px 48px',
+              padding: '38px 50px',
               justifyContent: 'space-between',
               gap: 40,
             }}
           >
-            {/* Left column: Identity + Split Flap */}
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: '50%' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+            {/* Left: Bespoke Tier Artwork + Identity */}
+            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 390 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                 {avatarDataUri ? (
                   <img
                     src={avatarDataUri}
-                    width={72}
-                    height={72}
-                    style={{ borderRadius: 12, border: '2px solid #F5C518', objectFit: 'cover' }}
+                    width={62}
+                    height={62}
+                    style={{ border: '2px solid #F5B700', objectFit: 'cover' }}
                   />
                 ) : (
                   <div
                     style={{
                       display: 'flex',
-                      width: 72,
-                      height: 72,
-                      borderRadius: 12,
-                      background: '#1E222A',
-                      border: '2px solid #F5C518',
+                      width: 62,
+                      height: 62,
+                      background: '#121215',
+                      border: '2px solid #F5B700',
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontFamily: 'Anton',
-                      fontSize: 34,
-                      color: '#F5C518',
+                      fontSize: 30,
+                      color: '#D9FF00',
                     }}
                   >
-                    {dossier.handle.slice(0, 2).toUpperCase()}
+                    {report.handle.slice(0, 2).toUpperCase()}
                   </div>
                 )}
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: 30, fontWeight: 700, color: '#FFFFFF' }}>
-                      @{dossier.handle}
-                    </span>
-                    {dossier.isDemo && (
-                      <span
-                        style={{
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: 13,
-                          fontWeight: 700,
-                          color: '#0B0C0E',
-                          background: '#F5C518',
-                          padding: '3px 8px',
-                          borderRadius: 4,
-                        }}
-                      >
-                        EXAMPLE DATA
-                      </span>
-                    )}
-                  </div>
-                  <span style={{ fontFamily: 'JetBrains Mono', fontSize: 15, color: '#9CA3AF', marginTop: 4 }}>
-                    {dossier.bearWindowLabel}
+                  <span style={{ fontSize: 30, fontWeight: 700 }}>@{report.handle}</span>
+                  <span style={{ fontFamily: 'JetBrains Mono', fontSize: 13, color: '#9E978B' }}>
+                    {report.sourceLabel}
                   </span>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', marginTop: 12 }}>
-                <div style={{ display: 'flex', gap: 12 }}>
-                  {digits.map((d, i) => (
-                    <SplitFlapUnit key={i} digit={d} size="md" />
-                  ))}
-                </div>
-                <span
+              {artDataUri && (
+                <div
                   style={{
-                    fontFamily: 'Anton',
-                    fontSize: 42,
-                    letterSpacing: 3,
-                    color: '#F5C518',
-                    marginTop: 10,
+                    display: 'flex',
+                    width: 360,
+                    height: 360,
+                    border: '1px solid rgba(242,236,225,0.16)',
+                    overflow: 'hidden',
                   }}
                 >
-                  FUDS SURVIVED
-                </span>
-              </div>
+                  <img src={artDataUri} width={360} height={360} style={{ objectFit: 'cover' }} />
+                </div>
+              )}
 
-              <div style={{ display: 'flex', fontSize: 20, color: '#D1D5DB', lineHeight: 1.35 }}>
-                “{punchline}”
-              </div>
+              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 14, color: '#9E978B' }}>
+                HOW TOUGH ARE U ON BEAR MARKET?
+              </span>
             </div>
 
-            {/* Right column: Stamp + FUD LOG + Score */}
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: '46%' }}>
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  border: '3px solid #22C55E',
-                  borderRadius: 8,
-                  padding: '14px 18px',
-                  background: 'rgba(34, 197, 94, 0.08)',
-                  transform: 'rotate(-2deg)',
-                }}
-              >
-                <span style={{ fontFamily: 'JetBrains Mono', fontSize: 14, color: '#22C55E', fontWeight: 700 }}>
-                  SURVIVOR GRADE // LVL {dossier.level}/5 · TOP {dossier.rarityPct}%
-                </span>
-                <span style={{ fontFamily: 'Anton', fontSize: 38, color: '#F5F5F0', letterSpacing: 1.5, marginTop: 4 }}>
-                  {dossier.badge}
-                </span>
-                <span style={{ fontFamily: 'JetBrains Mono', fontSize: 18, color: '#F5C518', fontWeight: 700 }}>
-                  SCORE: {dossier.score}/100
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <span style={{ fontFamily: 'JetBrains Mono', fontSize: 14, color: '#9CA3AF', letterSpacing: 2 }}>
-                  FUD LOG // EVIDENCE TAGS
-                </span>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {dossier.fudLog.slice(0, 5).map((item) => (
-                    <div
-                      key={item.category}
-                      style={{
-                        display: 'flex',
-                        background: '#1B1E24',
-                        border: '1px solid #353B45',
-                        borderRadius: 6,
-                        padding: '6px 12px',
-                        fontFamily: 'JetBrains Mono',
-                        fontSize: 15,
-                        color: '#E5E7EB',
-                      }}
-                    >
-                      {item.label} ×{item.count}
-                    </div>
-                  ))}
+            {/* Right: Score + Bull Payoff Hero + Verdict */}
+            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontFamily: 'JetBrains Mono', fontSize: 15, color: '#F5B700', letterSpacing: 2 }}>
+                    2026 BEAR TOUGHNESS INDEX
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
+                    <span style={{ fontFamily: 'Anton', fontSize: 120, lineHeight: 0.92, color: '#F2ECE1' }}>
+                      {report.score}
+                    </span>
+                    <span style={{ fontFamily: 'JetBrains Mono', fontSize: 28, color: '#9E978B' }}>/100</span>
+                  </div>
+                  <span style={{ fontFamily: 'Anton', fontSize: 44, color: '#D9FF00', letterSpacing: 2, marginTop: 6 }}>
+                    {report.tierName}
+                  </span>
                 </div>
+
+                <span
+                  style={{
+                    fontFamily: 'JetBrains Mono',
+                    fontSize: 14,
+                    fontWeight: 700,
+                    padding: '6px 12px',
+                    background: '#D9FF00',
+                    color: '#070708',
+                  }}
+                >
+                  {report.tierRank}
+                </span>
               </div>
 
+              {/* Bull Payoff Box */}
               <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  borderTop: '1px solid #2A2F38',
-                  paddingTop: 14,
-                  fontFamily: 'JetBrains Mono',
-                  fontSize: 15,
-                  color: '#9CA3AF',
+                  border: '3px solid #F5B700',
+                  background: 'rgba(245, 183, 0, 0.12)',
+                  padding: '18px 22px',
+                  gap: 16,
                 }}
               >
-                <span>fudded back {dossier.reactions.fuddedBack} · built {dossier.reactions.ignoredAndBuilt} · panic {dossier.reactions.panicPosted}</span>
-                <span style={{ color: '#F5C518', fontWeight: 700 }}>{domain}</span>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontFamily: 'JetBrains Mono', fontSize: 13, color: '#F5B700', letterSpacing: 1.5 }}>
+                    PROJECTED BULL PAYOFF (IF CONSISTENT)
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginTop: 6 }}>
+                    <span style={{ fontFamily: 'Anton', fontSize: 64, lineHeight: 1, color: '#D9FF00' }}>
+                      {report.bullProjection.multiplierLabel}
+                    </span>
+                    <span style={{ fontFamily: 'JetBrains Mono', fontSize: 20, fontWeight: 700, color: '#F2ECE1' }}>
+                      $10K -&gt; {report.bullProjection.projectedFrom10kLabel}
+                    </span>
+                  </div>
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'flex-end',
+                    border: '1px solid rgba(217,255,0,0.45)',
+                    background: '#070708',
+                    padding: '10px 14px',
+                    flexShrink: 0,
+                  }}
+                >
+                  <span style={{ fontFamily: 'JetBrains Mono', fontSize: 11, color: '#9E978B' }}>
+                    EXIT FORECAST
+                  </span>
+                  <span style={{ fontFamily: 'Anton', fontSize: 22, color: '#F2ECE1', letterSpacing: 1 }}>
+                    {report.bullProjection.exitTier}
+                  </span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: 21, fontWeight: 700, color: '#D9FF00' }}>
+                  “{headline}”
+                </span>
+                <span style={{ fontFamily: 'JetBrains Mono', fontSize: 16, fontWeight: 700, color: '#F5B700' }}>
+                  {domain}
+                </span>
               </div>
             </div>
           </div>
-          <HazardTape height={12} />
         </div>
       ),
-      {
-        width: 1200,
-        height: 630,
-        fonts,
-      }
+      { width: 1200, height: 630, fonts }
     );
   }
 
@@ -303,33 +228,46 @@ export async function renderDossierImage(params: {
           flexDirection: 'column',
           width: '100%',
           height: '100%',
-          background: 'linear-gradient(180deg, #0D0F12 0%, #15181E 48%, #0A0B0E 100%)',
-          color: '#F5F5F0',
+          background: '#070708',
+          color: '#F2ECE1',
           fontFamily: 'Space Grotesk',
-          position: 'relative',
         }}
       >
-        <HazardTape height={isStory ? 26 : 20} />
+        <div
+          style={{
+            display: 'flex',
+            height: isStory ? 16 : 12,
+            width: '100%',
+            background: 'linear-gradient(90deg, #E11D2E 0%, #F5B700 52%, #D9FF00 100%)',
+          }}
+        />
 
-        {/* Main Card Body */}
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
             flex: 1,
-            padding: isStory ? '52px 58px 44px' : '36px 52px 30px',
+            padding: isStory ? '58px 60px 52px' : '42px 54px 36px',
             justifyContent: 'space-between',
           }}
         >
-          {/* Top Header Bar */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          {/* Editorial Header */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              borderBottom: '1px solid rgba(242,236,225,0.16)',
+              paddingBottom: 24,
+            }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
               {avatarDataUri ? (
                 <img
                   src={avatarDataUri}
                   width={isStory ? 92 : 76}
                   height={isStory ? 92 : 76}
-                  style={{ borderRadius: 14, border: '3px solid #F5C518', objectFit: 'cover' }}
+                  style={{ border: '2px solid #F5B700', objectFit: 'cover' }}
                 />
               ) : (
                 <div
@@ -337,291 +275,238 @@ export async function renderDossierImage(params: {
                     display: 'flex',
                     width: isStory ? 92 : 76,
                     height: isStory ? 92 : 76,
-                    borderRadius: 14,
-                    background: '#1E222A',
-                    border: '3px solid #F5C518',
+                    background: '#121215',
+                    border: '2px solid #F5B700',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontFamily: 'Anton',
                     fontSize: 38,
-                    color: '#F5C518',
+                    color: '#D9FF00',
                   }}
                 >
-                  {dossier.handle.slice(0, 2).toUpperCase()}
+                  {report.handle.slice(0, 2).toUpperCase()}
                 </div>
               )}
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: isStory ? 38 : 32, fontWeight: 700, color: '#FFFFFF' }}>
-                  @{dossier.handle}
+                <span style={{ fontSize: isStory ? 42 : 34, fontWeight: 700 }}>
+                  @{report.handle}
                 </span>
-                <span style={{ fontFamily: 'JetBrains Mono', fontSize: 17, color: '#9CA3AF', marginTop: 4 }}>
-                  CASE #{dossier.score} · {dossier.bearWindowLabel}
+                <span style={{ fontFamily: 'JetBrains Mono', fontSize: 16, color: '#9E978B', marginTop: 4 }}>
+                  {report.sourceLabel}
                 </span>
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
               <span
                 style={{
                   fontFamily: 'JetBrains Mono',
-                  fontSize: 15,
+                  fontSize: 16,
                   fontWeight: 700,
-                  color: tone === 'roast' ? '#FF3B30' : '#22C55E',
-                  border: `2px solid ${tone === 'roast' ? '#FF3B30' : '#22C55E'}`,
-                  padding: '4px 12px',
-                  borderRadius: 6,
+                  background: tone === 'roast' ? '#E11D2E' : '#D9FF00',
+                  color: tone === 'roast' ? '#FFFFFF' : '#070708',
+                  padding: '5px 14px',
                 }}
               >
                 {tone === 'roast' ? 'ROAST MODE' : 'FLEX MODE'}
               </span>
-              {dossier.isDemo && (
-                <span
-                  style={{
-                    fontFamily: 'JetBrains Mono',
-                    fontSize: 14,
-                    fontWeight: 700,
-                    background: '#F5C518',
-                    color: '#0B0C0E',
-                    padding: '3px 10px',
-                    borderRadius: 4,
-                  }}
-                >
-                  EXAMPLE DATA
-                </span>
-              )}
+              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 15, color: '#9E978B' }}>
+                {report.tierRank}
+              </span>
             </div>
           </div>
 
-          {/* Hero Split-Flap Counter + Rotated Stamp */}
+          {/* Centerpiece: Bespoke Tier Artwork + Massive Toughness Score */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 38, marginTop: isStory ? 24 : 10 }}>
+            {artDataUri && (
+              <div
+                style={{
+                  display: 'flex',
+                  width: isStory ? 410 : 350,
+                  height: isStory ? 410 : 350,
+                  border: '1px solid rgba(242,236,225,0.16)',
+                  background: '#070708',
+                  overflow: 'hidden',
+                }}
+              >
+                <img
+                  src={artDataUri}
+                  width={isStory ? 410 : 350}
+                  height={isStory ? 410 : 350}
+                  style={{ objectFit: 'cover' }}
+                />
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 18, color: '#F5B700', letterSpacing: 3 }}>
+                2026 BEAR TOUGHNESS
+              </span>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 6 }}>
+                <span
+                  style={{
+                    fontFamily: 'Anton',
+                    fontSize: isStory ? 168 : 148,
+                    lineHeight: 0.9,
+                    color: '#F2ECE1',
+                  }}
+                >
+                  {report.score}
+                </span>
+                <span style={{ fontFamily: 'JetBrains Mono', fontSize: 36, color: '#9E978B' }}>
+                  /100
+                </span>
+              </div>
+              <span
+                style={{
+                  fontFamily: 'Anton',
+                  fontSize: isStory ? 60 : 50,
+                  letterSpacing: 2,
+                  color: '#D9FF00',
+                  marginTop: 12,
+                  lineHeight: 1,
+                }}
+              >
+                {report.tierName}
+              </span>
+              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 18, color: '#9E978B', marginTop: 14 }}>
+                {report.activeBearWeeks}/52 BEAR WKS  ·  {report.longestStreakDays}D STREAK
+              </span>
+            </div>
+          </div>
+
+          {/* BULL MARKET PAYOFF HERO BOX */}
           <div
             style={{
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              background: '#111318',
-              border: '2px solid #262B34',
-              borderRadius: 16,
-              padding: isStory ? '44px 40px' : '28px 34px',
-              marginTop: isStory ? 24 : 14,
+              border: '3px solid #F5B700',
+              background: 'rgba(245, 183, 0, 0.13)',
+              padding: isStory ? '36px 34px' : '26px 30px',
+              marginTop: isStory ? 28 : 14,
             }}
           >
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ display: 'flex', gap: 14 }}>
-                {digits.map((d, i) => (
-                  <SplitFlapUnit key={i} digit={d} size={isStory ? 'lg' : 'lg'} />
-                ))}
-              </div>
-              <span
-                style={{
-                  fontFamily: 'Anton',
-                  fontSize: isStory ? 56 : 48,
-                  letterSpacing: 4,
-                  color: '#F5C518',
-                  marginTop: 12,
-                }}
-              >
-                FUDS SURVIVED
+              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 16, color: '#F5B700', letterSpacing: 2.5 }}>
+                PROJECTED BULL PAYOFF (IF CONSISTENT)
               </span>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 22, marginTop: 8 }}>
+                <span
+                  style={{
+                    fontFamily: 'Anton',
+                    fontSize: isStory ? 108 : 88,
+                    lineHeight: 0.95,
+                    color: '#D9FF00',
+                  }}
+                >
+                  {report.bullProjection.multiplierLabel}
+                </span>
+                <span style={{ fontFamily: 'JetBrains Mono', fontSize: isStory ? 30 : 25, fontWeight: 700, color: '#F2ECE1' }}>
+                  $10K -&gt; {report.bullProjection.projectedFrom10kLabel}
+                </span>
+              </div>
             </div>
 
-            {/* Rotated Stamp */}
             <div
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                border: '4px solid #22C55E',
-                borderRadius: 12,
-                padding: '18px 24px',
-                background: 'rgba(34, 197, 94, 0.08)',
-                transform: 'rotate(-6deg)',
-                width: 310,
+                alignItems: 'flex-end',
+                border: '1px solid rgba(217,255,0,0.5)',
+                background: '#070708',
+                padding: '14px 20px',
               }}
             >
-              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 15, color: '#22C55E', fontWeight: 700 }}>
-                FUD-PROOF // LVL {dossier.level}/5
+              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 13, color: '#9E978B', letterSpacing: 2 }}>
+                EXIT FORECAST
               </span>
-              <span
-                style={{
-                  fontFamily: 'Anton',
-                  fontSize: 36,
-                  color: '#FFFFFF',
-                  textAlign: 'center',
-                  lineHeight: 1.05,
-                  marginTop: 6,
-                }}
-              >
-                {dossier.badge}
-              </span>
-              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 20, color: '#F5C518', fontWeight: 700, marginTop: 8 }}>
-                {dossier.score}/100 · TOP {dossier.rarityPct}%
+              <span style={{ fontFamily: 'Anton', fontSize: isStory ? 34 : 28, color: '#F2ECE1', letterSpacing: 1, marginTop: 4 }}>
+                {report.bullProjection.exitTier}
               </span>
             </div>
           </div>
 
-          {/* FUD LOG Evidence Tags */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: isStory ? 26 : 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 16, color: '#9CA3AF', letterSpacing: 2 }}>
-                FUD LOG // EVIDENCE TAGS
-              </span>
-              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 16, color: '#9CA3AF' }}>
-                FEAR STREAK: {dossier.longestFearStreakDays}D
-              </span>
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              {dossier.fudLog.length > 0 ? (
-                dossier.fudLog.slice(0, 6).map((item) => (
+          {/* 4 Pillar Bars */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, marginTop: isStory ? 28 : 14 }}>
+            {pillars.map((p) => {
+              const pct = Math.round((p.val / p.max) * 100);
+              const barColor = pct >= 70 ? '#D9FF00' : pct >= 40 ? '#F5B700' : '#E11D2E';
+              return (
+                <div
+                  key={p.label}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    width: '48%',
+                    gap: 8,
+                  }}
+                >
                   <div
-                    key={item.category}
                     style={{
                       display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      background: '#1A1D24',
-                      border: '1.5px solid #343A46',
-                      borderRadius: 8,
-                      padding: isStory ? '12px 18px' : '9px 15px',
+                      justifyContent: 'space-between',
                       fontFamily: 'JetBrains Mono',
-                      fontSize: isStory ? 21 : 18,
-                      color: '#F3F4F6',
+                      fontSize: isStory ? 19 : 16,
                     }}
                   >
-                    <div
-                      style={{
-                        display: 'flex',
-                        width: 8,
-                        height: 8,
-                        borderRadius: 999,
-                        background: '#F5C518',
-                      }}
-                    />
-                    <span>{item.label}</span>
-                    <span style={{ color: '#F5C518', fontWeight: 700 }}>×{item.count}</span>
-                  </div>
-                ))
-              ) : (
-                <div
-                  style={{
-                    display: 'flex',
-                    fontFamily: 'JetBrains Mono',
-                    fontSize: 18,
-                    color: '#9CA3AF',
-                  }}
-                >
-                  no fud tags recorded on public timeline
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Top FUDs Survived */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: isStory ? 26 : 14 }}>
-            <span style={{ fontFamily: 'JetBrains Mono', fontSize: 16, color: '#9CA3AF', letterSpacing: 2 }}>
-              TOP FUDS SURVIVED
-            </span>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {dossier.topFuds.slice(0, 3).map((ev, idx) => (
-                <div
-                  key={ev.eventId}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    background: '#14171D',
-                    borderLeft: '4px solid #F5C518',
-                    borderRadius: 6,
-                    padding: isStory ? '14px 18px' : '10px 16px',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <span style={{ fontFamily: 'JetBrains Mono', fontSize: 18, color: '#F5C518', fontWeight: 700 }}>
-                      0{idx + 1}
-                    </span>
-                    <span style={{ fontSize: isStory ? 22 : 19, fontWeight: 700, color: '#FFFFFF' }}>
-                      {ev.title}
+                    <span style={{ color: '#C5BEB2' }}>{p.label}</span>
+                    <span style={{ color: '#F2ECE1', fontWeight: 700 }}>
+                      {p.val}/{p.max}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontFamily: 'JetBrains Mono', fontSize: 16 }}>
-                    <span style={{ color: '#FF3B30', fontWeight: 700 }}>F&G {ev.fngLow}</span>
-                    <span style={{ color: '#D1D5DB', background: '#232832', padding: '4px 10px', borderRadius: 4 }}>
-                      {ev.reaction}
-                    </span>
+                  <div
+                    style={{
+                      display: 'flex',
+                      width: '100%',
+                      height: isStory ? 12 : 10,
+                      background: 'rgba(242,236,225,0.14)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', width: `${pct}%`, height: '100%', background: barColor }} />
                   </div>
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
 
-          {/* Exhibit A — Rage Post (Hideable) */}
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              background: '#181214',
-              border: '2px solid #FF3B30',
-              borderRadius: 12,
-              padding: isStory ? '26px 28px' : '18px 24px',
-              marginTop: isStory ? 26 : 14,
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 16, fontWeight: 700, color: '#FF3B30', letterSpacing: 1.5 }}>
-                EXHIBIT A // {ragePost ? ragePost.tag : 'REDACTED BY DEFENDANT'}
-              </span>
-              {ragePost && (
-                <span style={{ fontFamily: 'JetBrains Mono', fontSize: 15, color: '#9CA3AF' }}>
-                  {ragePost.date} · F&G {ragePost.fngOnDay}
-                </span>
-              )}
-            </div>
-            {ragePost ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
-                <span style={{ fontSize: isStory ? 26 : 22, color: '#FFFFFF', lineHeight: 1.35 }}>
-                  “{ragePost.text}”
-                </span>
-                <span style={{ fontFamily: 'JetBrains Mono', fontSize: 16, color: '#9CA3AF' }}>
-                  LIKES {ragePost.likes}  ·  REPLIES {ragePost.replies}  ·  RTS {ragePost.retweets}  ·  RAGE {ragePost.intensityScore}/100
-                </span>
-              </div>
-            ) : (
-              <span style={{ fontFamily: 'JetBrains Mono', fontSize: 20, color: '#9CA3AF', marginTop: 10 }}>
-                [███████████████████] — hidden by user before sharing
-              </span>
-            )}
-          </div>
-
-          {/* Reactions Strip + Verdict */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: isStory ? 26 : 14 }}>
+          {/* Optional Bear Receipt */}
+          {receipt && (
             <div
               style={{
                 display: 'flex',
-                justifyContent: 'space-between',
-                background: '#12151B',
-                border: '1px solid #2A303B',
-                borderRadius: 8,
-                padding: '12px 20px',
-                fontFamily: 'JetBrains Mono',
-                fontSize: isStory ? 20 : 17,
-                color: '#D1D5DB',
+                flexDirection: 'column',
+                borderLeft: '4px solid #E11D2E',
+                background: '#130C0D',
+                padding: isStory ? '26px 28px' : '18px 24px',
+                marginTop: isStory ? 24 : 12,
+                gap: 8,
               }}
             >
-              <span>fudded back {dossier.reactions.fuddedBack}</span>
-              <span style={{ color: '#4B5563' }}>·</span>
-              <span>ignored &amp; built {dossier.reactions.ignoredAndBuilt}</span>
-              <span style={{ color: '#4B5563' }}>·</span>
-              <span>panic posted {dossier.reactions.panicPosted}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'JetBrains Mono', fontSize: 15 }}>
+                <span style={{ color: '#FF6B78', fontWeight: 700 }}>
+                  {receipt.kind === 'toughest_post'
+                    ? `PROOF U DIDN'T FOLD // ${receipt.tag}`
+                    : `BEAR MELTDOWN // ${receipt.tag}`}
+                </span>
+                <span style={{ color: '#9E978B' }}>
+                  {receipt.date} · F&amp;G {receipt.fngOnDay}
+                </span>
+              </div>
+              <span style={{ fontSize: isStory ? 26 : 21, color: '#F2ECE1', lineHeight: 1.35 }}>
+                “{receipt.text}”
+              </span>
             </div>
+          )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: isStory ? 30 : 25, fontWeight: 700, color: '#F5C518' }}>
-                “{punchline}”
-              </span>
-              <span style={{ fontSize: isStory ? 22 : 18, color: '#D1D5DB' }}>
-                {verdict}
-              </span>
-            </div>
+          {/* Verdict */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: isStory ? 24 : 10 }}>
+            <span style={{ fontSize: isStory ? 34 : 26, fontWeight: 700, color: '#D9FF00' }}>
+              “{headline}”
+            </span>
+            <span style={{ fontSize: isStory ? 24 : 19, color: '#C5BEB2', lineHeight: 1.35 }}>
+              {verdict}
+            </span>
           </div>
 
           {/* Footer CTA */}
@@ -630,42 +515,42 @@ export async function renderDossierImage(params: {
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              borderTop: '2px solid #262B34',
+              borderTop: '1px solid rgba(242,236,225,0.16)',
               paddingTop: 18,
-              marginTop: isStory ? 20 : 10,
               fontFamily: 'JetBrains Mono',
-              fontSize: 18,
+              fontSize: 17,
             }}
           >
-            <span style={{ color: '#9CA3AF' }}>built for the 2026 trenches</span>
-            <span style={{ color: '#F5C518', fontWeight: 700 }}>
-              count ur fuds -&gt; {domain}
-            </span>
+            <span style={{ color: '#9E978B' }}>HOW TOUGH ARE U ON BEAR MARKET?</span>
+            <span style={{ color: '#D9FF00', fontWeight: 700 }}>{domain}</span>
           </div>
         </div>
 
-        <HazardTape height={isStory ? 20 : 14} />
+        <div
+          style={{
+            display: 'flex',
+            height: isStory ? 14 : 10,
+            width: '100%',
+            background: 'linear-gradient(90deg, #E11D2E 0%, #F5B700 52%, #D9FF00 100%)',
+          }}
+        />
       </div>
     ),
-    {
-      width,
-      height,
-      fonts,
-    }
+    { width, height, fonts }
   );
 }
 
-export async function renderVersusImage(params: {
-  vs: VersusResult;
+export async function renderVersusToughnessImage(params: {
+  vs: VersusReport;
   format: 'feed' | 'og';
   domainLabel?: string;
 }): Promise<ImageResponse> {
   const { vs, format } = params;
-  const domain = params.domainLabel || 'fudssurvived.xyz';
+  const domain = params.domainLabel || 'fuds-survived.vercel.app';
   const fonts = getOgFonts();
-  const [avatarA, avatarB] = await Promise.all([
-    resolveAvatarDataUri(vs.userA.avatarUrl),
-    resolveAvatarDataUri(vs.userB.avatarUrl),
+  const [artA, artB] = await Promise.all([
+    resolveAvatarDataUri(vs.userA.artPath),
+    resolveAvatarDataUri(vs.userB.artPath),
   ]);
 
   const isOg = format === 'og';
@@ -673,10 +558,10 @@ export async function renderVersusImage(params: {
   const height = isOg ? 630 : 1350;
 
   const stats = [
-    { label: 'SURVIVOR SCORE', a: `${vs.userA.score}/100`, b: `${vs.userB.score}/100`, aWin: vs.userA.score >= vs.userB.score },
-    { label: 'FUDS SURVIVED', a: String(vs.userA.fudsSurvived), b: String(vs.userB.fudsSurvived), aWin: vs.userA.fudsSurvived >= vs.userB.fudsSurvived },
-    { label: 'FEAR STREAK', a: `${vs.userA.longestFearStreakDays}d`, b: `${vs.userB.longestFearStreakDays}d`, aWin: vs.userA.longestFearStreakDays >= vs.userB.longestFearStreakDays },
-    { label: 'IGNORED & BUILT', a: String(vs.userA.reactions.ignoredAndBuilt), b: String(vs.userB.reactions.ignoredAndBuilt), aWin: vs.userA.reactions.ignoredAndBuilt >= vs.userB.reactions.ignoredAndBuilt },
+    { label: 'TOUGHNESS INDEX', a: `${vs.userA.score}/100`, b: `${vs.userB.score}/100`, aWin: vs.userA.score >= vs.userB.score },
+    { label: 'BULL MULTIPLIER', a: vs.userA.bullProjection.multiplierLabel, b: vs.userB.bullProjection.multiplierLabel, aWin: vs.userA.bullProjection.multiplier >= vs.userB.bullProjection.multiplier },
+    { label: '$10K BULL BAG', a: vs.userA.bullProjection.projectedFrom10kLabel, b: vs.userB.bullProjection.projectedFrom10kLabel, aWin: vs.userA.bullProjection.projectedFrom10k >= vs.userB.bullProjection.projectedFrom10k },
+    { label: 'ACTIVE BEAR WKS', a: `${vs.userA.activeBearWeeks}/52`, b: `${vs.userB.activeBearWeeks}/52`, aWin: vs.userA.activeBearWeeks >= vs.userB.activeBearWeeks },
   ];
 
   return new ImageResponse(
@@ -687,48 +572,42 @@ export async function renderVersusImage(params: {
           flexDirection: 'column',
           width: '100%',
           height: '100%',
-          background: 'linear-gradient(180deg, #0D0F12 0%, #161920 50%, #0A0B0E 100%)',
-          color: '#F5F5F0',
+          background: '#070708',
+          color: '#F2ECE1',
           fontFamily: 'Space Grotesk',
         }}
       >
-        <HazardTape height={isOg ? 16 : 22} />
+        <div
+          style={{
+            display: 'flex',
+            height: isOg ? 10 : 14,
+            width: '100%',
+            background: 'linear-gradient(90deg, #E11D2E 0%, #F5B700 52%, #D9FF00 100%)',
+          }}
+        />
+
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
             flex: 1,
-            padding: isOg ? '26px 44px' : '46px 54px',
+            padding: isOg ? '30px 46px' : '48px 54px',
             justifyContent: 'space-between',
           }}
         >
-          {/* Title */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontFamily: 'Anton', fontSize: isOg ? 38 : 54, color: '#F5C518', letterSpacing: 3 }}>
-              TRENCH SHOWDOWN // 1V1
+            <span style={{ fontFamily: 'Anton', fontSize: isOg ? 40 : 54, color: '#D9FF00', letterSpacing: 2 }}>
+              BEAR TOUGHNESS // 1V1 SHOWDOWN
             </span>
-            {(vs.userA.isDemo || vs.userB.isDemo) && (
-              <span
-                style={{
-                  fontFamily: 'JetBrains Mono',
-                  fontSize: 15,
-                  fontWeight: 700,
-                  background: '#F5C518',
-                  color: '#0B0C0E',
-                  padding: '4px 10px',
-                  borderRadius: 4,
-                }}
-              >
-                EXAMPLE DATA
-              </span>
-            )}
+            <span style={{ fontFamily: 'JetBrains Mono', fontSize: 15, color: '#9E978B' }}>
+              2026 CT CONVICTION
+            </span>
           </div>
 
-          {/* Fighters row */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'stretch', gap: 24 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'stretch', gap: 26 }}>
             {[
-              { u: vs.userA, av: avatarA, won: vs.winner === 'A' },
-              { u: vs.userB, av: avatarB, won: vs.winner === 'B' },
+              { u: vs.userA, art: artA, won: vs.winner === 'A' },
+              { u: vs.userB, art: artB, won: vs.winner === 'B' },
             ].map((side, idx) => (
               <div
                 key={idx}
@@ -736,71 +615,58 @@ export async function renderVersusImage(params: {
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
+                  justifyContent: 'space-between',
                   flex: 1,
-                  background: side.won ? 'rgba(34, 197, 94, 0.1)' : '#14171D',
-                  border: `3px solid ${side.won ? '#22C55E' : '#2C323D'}`,
-                  borderRadius: 16,
-                  padding: isOg ? '18px 20px' : '34px 24px',
+                  background: side.won ? 'rgba(217, 255, 0, 0.08)' : '#0D0D10',
+                  border: `3px solid ${side.won ? '#D9FF00' : 'rgba(242,236,225,0.16)'}`,
+                  padding: isOg ? '18px 20px' : '30px 24px',
                 }}
               >
-                {side.av ? (
+                {side.art && (
                   <img
-                    src={side.av}
-                    width={isOg ? 64 : 96}
-                    height={isOg ? 64 : 96}
-                    style={{ borderRadius: 14, border: '2px solid #F5C518', objectFit: 'cover' }}
+                    src={side.art}
+                    width={isOg ? 96 : 168}
+                    height={isOg ? 96 : 168}
+                    style={{ objectFit: 'cover', border: '1px solid rgba(245,183,0,0.4)' }}
                   />
-                ) : (
-                  <div
-                    style={{
-                      display: 'flex',
-                      width: isOg ? 64 : 96,
-                      height: isOg ? 64 : 96,
-                      borderRadius: 14,
-                      background: '#1E222A',
-                      border: '2px solid #F5C518',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontFamily: 'Anton',
-                      fontSize: isOg ? 30 : 44,
-                      color: '#F5C518',
-                    }}
-                  >
-                    {side.u.handle.slice(0, 2).toUpperCase()}
-                  </div>
                 )}
                 <span style={{ fontSize: isOg ? 26 : 34, fontWeight: 700, marginTop: 10 }}>
                   @{side.u.handle}
                 </span>
-                <span style={{ fontFamily: 'Anton', fontSize: isOg ? 48 : 74, color: side.won ? '#22C55E' : '#F5F5F0', lineHeight: 1.05, marginTop: 6 }}>
-                  {String(side.u.fudsSurvived).padStart(3, '0')}
+                <span
+                  style={{
+                    fontFamily: 'Anton',
+                    fontSize: isOg ? 52 : 76,
+                    color: side.won ? '#D9FF00' : '#F2ECE1',
+                    lineHeight: 1,
+                    marginTop: 6,
+                  }}
+                >
+                  {side.u.bullProjection.multiplierLabel}
                 </span>
-                <span style={{ fontFamily: 'JetBrains Mono', fontSize: 15, color: '#9CA3AF' }}>
-                  {side.u.badge} · {side.u.score}/100
+                <span style={{ fontFamily: 'JetBrains Mono', fontSize: 16, color: '#F5B700', marginTop: 4 }}>
+                  {side.u.score}/100 · {side.u.tierName}
                 </span>
-                {side.won && (
-                  <span
-                    style={{
-                      marginTop: 8,
-                      fontFamily: 'JetBrains Mono',
-                      fontSize: 14,
-                      fontWeight: 700,
-                      color: '#0B0C0E',
-                      background: '#22C55E',
-                      padding: '4px 12px',
-                      borderRadius: 4,
-                    }}
-                  >
-                    WINNER
-                  </span>
-                )}
+                <span
+                  style={{
+                    marginTop: 10,
+                    fontFamily: 'JetBrains Mono',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    color: side.won ? '#070708' : '#9E978B',
+                    background: side.won ? '#D9FF00' : 'transparent',
+                    border: side.won ? 'none' : '1px solid rgba(242,236,225,0.2)',
+                    padding: '4px 12px',
+                  }}
+                >
+                  {side.won ? 'TOUGHER SURVIVOR' : 'OUT-GRINDED'}
+                </span>
               </div>
             ))}
           </div>
 
-          {/* Stat comparison rows (shown on feed, compact on og) */}
           {!isOg && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {stats.map((st) => (
                 <div
                   key={st.label}
@@ -808,20 +674,19 @@ export async function renderVersusImage(params: {
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    background: '#14171D',
-                    border: '1px solid #2A303B',
-                    borderRadius: 10,
+                    background: '#0D0D10',
+                    border: '1px solid rgba(242,236,225,0.14)',
                     padding: '18px 28px',
                     fontFamily: 'JetBrains Mono',
                   }}
                 >
-                  <span style={{ fontSize: 28, fontWeight: 700, color: st.aWin ? '#22C55E' : '#9CA3AF', width: 160 }}>
+                  <span style={{ fontSize: 28, fontWeight: 700, color: st.aWin ? '#D9FF00' : '#9E978B', width: 170 }}>
                     {st.a}
                   </span>
-                  <span style={{ fontSize: 18, color: '#F5C518', letterSpacing: 2 }}>
+                  <span style={{ fontSize: 17, color: '#F5B700', letterSpacing: 2 }}>
                     {st.label}
                   </span>
-                  <span style={{ fontSize: 28, fontWeight: 700, color: !st.aWin ? '#22C55E' : '#9CA3AF', width: 160, textAlign: 'right' }}>
+                  <span style={{ fontSize: 28, fontWeight: 700, color: !st.aWin ? '#D9FF00' : '#9E978B', width: 170, textAlign: 'right' }}>
                     {st.b}
                   </span>
                 </div>
@@ -829,28 +694,26 @@ export async function renderVersusImage(params: {
             </div>
           )}
 
-          {/* Verdict + Footer */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ fontSize: isOg ? 26 : 34, fontWeight: 700, color: '#F5C518' }}>
+            <span style={{ fontSize: isOg ? 25 : 32, fontWeight: 700, color: '#D9FF00' }}>
               {vs.headline}
             </span>
             <div
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
-                borderTop: '2px solid #262B34',
+                borderTop: '1px solid rgba(242,236,225,0.16)',
                 paddingTop: 14,
                 fontFamily: 'JetBrains Mono',
-                fontSize: 17,
-                color: '#9CA3AF',
+                fontSize: 16,
+                color: '#9E978B',
               }}
             >
               <span>{vs.subline}</span>
-              <span style={{ color: '#F5C518', fontWeight: 700 }}>run 1v1 -&gt; {domain}</span>
+              <span style={{ color: '#F5B700', fontWeight: 700 }}>1v1 -&gt; {domain}</span>
             </div>
           </div>
         </div>
-        <HazardTape height={isOg ? 12 : 16} />
       </div>
     ),
     { width, height, fonts }

@@ -1,26 +1,51 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Download, Share2, Swords } from 'lucide-react';
-import { getOrBuildDossier } from '@/lib/dossier-service';
-import { compareDossiers } from '@/lib/scoring';
+import { getOrBuildToughnessReport } from '@/lib/toughness-service';
+import {
+  compareReports,
+  encodeCalibrationParams,
+  parseCalibrationParams,
+} from '@/lib/toughness-engine';
 import { buildVersusShareIntent, sanitizeHandle } from '@/lib/share';
 
 export const dynamic = 'force-dynamic';
 
+type SearchParamRecord = { [key: string]: string | string[] | undefined };
+
+function toURLSearchParams(sp: SearchParamRecord): URLSearchParams {
+  const out = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) {
+    if (typeof v === 'string') out.set(k, v);
+  }
+  return out;
+}
+
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ userA: string; userB: string }>;
+  searchParams: Promise<SearchParamRecord>;
 }): Promise<Metadata> {
   const { userA, userB } = await params;
+  const sp = toURLSearchParams(await searchParams);
+  const calA = parseCalibrationParams(sp);
   const a = sanitizeHandle(userA) || '0xKreko';
   const b = sanitizeHandle(userB) || 'ct_tourist';
-  const [da, db] = await Promise.all([getOrBuildDossier(a), getOrBuildDossier(b)]);
-  const vs = compareDossiers(da, db);
-  const ogUrl = `/api/og/vs/${encodeURIComponent(da.handle)}/${encodeURIComponent(db.handle)}`;
+  const [da, db] = await Promise.all([
+    getOrBuildToughnessReport(a, calA),
+    getOrBuildToughnessReport(b),
+  ]);
+  const vs = compareReports(da, db);
+  const calQs =
+    da.sourceMode === 'calibrated' && da.calibration
+      ? `?${encodeCalibrationParams(da.calibration)}`
+      : '';
+  const ogUrl = `/api/og/vs/${encodeURIComponent(da.handle)}/${encodeURIComponent(db.handle)}${calQs}`;
 
   return {
-    title: `@${da.handle} vs @${db.handle} — Trench Showdown | FUDS SURVIVED`,
+    title: `@${da.handle} vs @${db.handle} — Bear Toughness 1v1`,
     description: `${vs.headline} ${vs.subline}`,
     openGraph: {
       title: vs.headline,
@@ -38,44 +63,81 @@ export async function generateMetadata({
 
 export default async function VersusPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ userA: string; userB: string }>;
+  searchParams: Promise<SearchParamRecord>;
 }) {
   const { userA, userB } = await params;
-  const [a, b] = await Promise.all([getOrBuildDossier(userA), getOrBuildDossier(userB)]);
-  const vs = compareDossiers(a, b);
+  const sp = toURLSearchParams(await searchParams);
+  const calA = parseCalibrationParams(sp);
+
+  const [a, b] = await Promise.all([
+    getOrBuildToughnessReport(userA, calA),
+    getOrBuildToughnessReport(userB),
+  ]);
+  const vs = compareReports(a, b);
   const shareUrl = buildVersusShareIntent(vs);
-  const pngUrl = `/api/card/vs/${encodeURIComponent(a.handle)}/${encodeURIComponent(b.handle)}?download=1`;
+  const calQs =
+    a.sourceMode === 'calibrated' && a.calibration
+      ? `&${encodeCalibrationParams(a.calibration)}`
+      : '';
+  const pngUrl = `/api/card/vs/${encodeURIComponent(a.handle)}/${encodeURIComponent(b.handle)}?download=1${calQs}`;
 
   const rows = [
-    { label: 'SURVIVOR SCORE', aVal: `${a.score}/100`, bVal: `${b.score}/100`, aWin: a.score >= b.score },
-    { label: 'FUDS SURVIVED', aVal: String(a.fudsSurvived), bVal: String(b.fudsSurvived), aWin: a.fudsSurvived >= b.fudsSurvived },
-    { label: 'LONGEST FEAR STREAK', aVal: `${a.longestFearStreakDays}d`, bVal: `${b.longestFearStreakDays}d`, aWin: a.longestFearStreakDays >= b.longestFearStreakDays },
-    { label: 'FUDDED BACK', aVal: String(a.reactions.fuddedBack), bVal: String(b.reactions.fuddedBack), aWin: a.reactions.fuddedBack >= b.reactions.fuddedBack },
-    { label: 'IGNORED & BUILT', aVal: String(a.reactions.ignoredAndBuilt), bVal: String(b.reactions.ignoredAndBuilt), aWin: a.reactions.ignoredAndBuilt >= b.reactions.ignoredAndBuilt },
-    { label: 'PANIC POSTED (LOWER WINS)', aVal: String(a.reactions.panicPosted), bVal: String(b.reactions.panicPosted), aWin: a.reactions.panicPosted <= b.reactions.panicPosted },
+    {
+      label: 'BEAR TOUGHNESS',
+      aVal: `${a.score}/100`,
+      bVal: `${b.score}/100`,
+      aWin: a.score >= b.score,
+    },
+    {
+      label: 'BULL MULTIPLIER',
+      aVal: a.bullProjection.multiplierLabel,
+      bVal: b.bullProjection.multiplierLabel,
+      aWin: a.bullProjection.multiplier >= b.bullProjection.multiplier,
+    },
+    {
+      label: '$10K BULL PROJECTION',
+      aVal: a.bullProjection.projectedFrom10kLabel,
+      bVal: b.bullProjection.projectedFrom10kLabel,
+      aWin: a.bullProjection.projectedFrom10k >= b.bullProjection.projectedFrom10k,
+    },
+    {
+      label: 'ACTIVE BEAR WEEKS',
+      aVal: `${a.activeBearWeeks}/52`,
+      bVal: `${b.activeBearWeeks}/52`,
+      aWin: a.activeBearWeeks >= b.activeBearWeeks,
+    },
+    {
+      label: 'CONVICTION STREAK',
+      aVal: `${a.longestStreakDays}d`,
+      bVal: `${b.longestStreakDays}d`,
+      aWin: a.longestStreakDays >= b.longestStreakDays,
+    },
   ];
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 sm:py-12 space-y-6">
-      <div className="concrete-card overflow-hidden rounded-2xl border border-[#2c323d]">
-        <div className="hazard-tape h-3.5 w-full border-b border-black" aria-hidden="true" />
+    <div className="mx-auto max-w-3xl px-4 sm:px-6 py-8 sm:py-12 space-y-6">
+      <div className="border border-[#f2ece1]/22 bg-[#070708] overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.85)]">
+        <div
+          className="h-1.5 w-full bg-gradient-to-r from-[#e11d2e] via-[#f5b700] to-[#d9ff00]"
+          aria-hidden="true"
+        />
 
-        <div className="p-5 sm:p-7 space-y-6">
+        <div className="p-5 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-2 font-[family-name:var(--font-anton)] text-2xl sm:text-3xl tracking-wider text-[#f5c518]">
+            <div className="inline-flex items-center gap-2 font-[family-name:var(--font-anton)] text-2xl sm:text-3xl tracking-wider text-[#d9ff00]">
               <Swords className="h-6 w-6" />
-              <span>TRENCH SHOWDOWN // 1V1</span>
+              <span>BEAR TOUGHNESS // 1V1 SHOWDOWN</span>
             </div>
-            {(a.isDemo || b.isDemo) && (
-              <span className="rounded bg-[#f5c518] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0b0c0e]">
-                EXAMPLE DATA
-              </span>
-            )}
+            <span className="font-mono text-[11px] uppercase tracking-wider text-[#9e978b]">
+              2026 CT CONVICTION
+            </span>
           </div>
 
           {/* Fighter Cards */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5">
             {[
               { u: a, won: vs.winner === 'A' },
               { u: b, won: vs.winner === 'B' },
@@ -83,40 +145,40 @@ export default async function VersusPage({
               <Link
                 key={u.handle}
                 href={`/u/${encodeURIComponent(u.handle)}?skip=1`}
-                className={`flex flex-col items-center rounded-xl border-2 p-4 text-center transition-colors ${
+                className={`flex flex-col items-center border-2 p-4 sm:p-5 text-center transition-colors ${
                   won
-                    ? 'border-[#22c55e] bg-[#22c55e]/10'
-                    : 'border-[#2c323d] bg-[#14171d] hover:border-[#f5c518]'
+                    ? 'border-[#d9ff00] bg-[#d9ff00]/8'
+                    : 'border-[#f2ece1]/15 bg-[#0c0c0f] hover:border-[#f5b700]'
                 }`}
               >
-                {u.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
+                <div className="h-24 w-24 sm:h-32 sm:w-32 overflow-hidden bg-[#070708] border border-[#f5b700]/40">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={u.avatarUrl}
-                    alt={`@${u.handle}`}
-                    width={64}
-                    height={64}
-                    className="h-14 w-14 sm:h-16 sm:w-16 rounded-xl border-2 border-[#f5c518] object-cover"
+                    src={u.artPath}
+                    alt={u.tierName}
+                    width={128}
+                    height={128}
+                    className="h-full w-full object-cover mix-blend-lighten"
                   />
-                ) : (
-                  <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-xl border-2 border-[#f5c518] bg-[#1c2028] font-[family-name:var(--font-anton)] text-2xl text-[#f5c518]">
-                    {u.handle.slice(0, 2).toUpperCase()}
-                  </div>
-                )}
-                <p className="mt-2.5 text-sm sm:text-base font-bold text-white truncate max-w-full">
+                </div>
+                <p className="mt-3 text-sm sm:text-lg font-bold text-[#f2ece1] truncate max-w-full">
                   @{u.handle}
                 </p>
-                <p className="mt-1 font-[family-name:var(--font-anton)] text-4xl sm:text-5xl text-[#f5f5f0] tabular-nums">
-                  {String(u.fudsSurvived).padStart(3, '0')}
+                <p className="mt-1 font-[family-name:var(--font-anton)] text-4xl sm:text-5xl text-[#d9ff00] leading-none">
+                  {u.bullProjection.multiplierLabel}
                 </p>
-                <p className="font-mono text-[11px] text-[#9ca3af]">
-                  {u.badgeEmoji} {u.score}/100
+                <p className="mt-1 font-mono text-[11px] text-[#f5b700]">
+                  {u.score}/100 · {u.tierName}
                 </p>
-                {won && (
-                  <span className="mt-2 rounded bg-[#22c55e] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#0b0c0e]">
-                    WINNER
-                  </span>
-                )}
+                <span
+                  className={`mt-3 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                    won
+                      ? 'bg-[#d9ff00] text-[#070708]'
+                      : 'border border-[#f2ece1]/20 text-[#9e978b]'
+                  }`}
+                >
+                  {won ? 'TOUGHER SURVIVOR' : 'OUT-GRINDED'}
+                </span>
               </Link>
             ))}
           </div>
@@ -126,15 +188,15 @@ export default async function VersusPage({
             {rows.map((row) => (
               <div
                 key={row.label}
-                className="grid grid-cols-3 items-center rounded-lg border border-[#242933] bg-[#111419] px-3.5 py-2.5 font-mono text-xs sm:text-sm"
+                className="grid grid-cols-3 items-center border border-[#f2ece1]/12 bg-[#0c0c0f] px-4 py-3 font-mono text-xs sm:text-sm"
               >
-                <span className={`font-bold ${row.aWin ? 'text-[#4ade80]' : 'text-[#9ca3af]'}`}>
+                <span className={`font-bold ${row.aWin ? 'text-[#d9ff00]' : 'text-[#9e978b]'}`}>
                   {row.aVal}
                 </span>
-                <span className="text-center text-[10px] sm:text-xs text-[#f5c518] tracking-wider">
+                <span className="text-center text-[10px] sm:text-xs text-[#f5b700] tracking-wider">
                   {row.label}
                 </span>
-                <span className={`text-right font-bold ${!row.aWin ? 'text-[#4ade80]' : 'text-[#9ca3af]'}`}>
+                <span className={`text-right font-bold ${!row.aWin ? 'text-[#d9ff00]' : 'text-[#9e978b]'}`}>
                   {row.bVal}
                 </span>
               </div>
@@ -142,13 +204,11 @@ export default async function VersusPage({
           </div>
 
           {/* Verdict */}
-          <div className="rounded-xl border border-[#f5c518]/40 bg-[#f5c518]/10 p-4 text-center space-y-1">
-            <p className="text-lg sm:text-xl font-bold text-[#f5c518]">{vs.headline}</p>
-            <p className="font-mono text-xs text-[#d1d5db]">{vs.subline}</p>
+          <div className="border border-[#f5b700]/50 bg-[#f5b700]/10 p-4 text-center space-y-1">
+            <p className="text-lg sm:text-xl font-bold text-[#d9ff00]">{vs.headline}</p>
+            <p className="font-mono text-xs text-[#f2ece1]">{vs.subline}</p>
           </div>
         </div>
-
-        <div className="hazard-tape h-2.5 w-full border-t border-black" aria-hidden="true" />
       </div>
 
       {/* Actions */}
@@ -157,7 +217,7 @@ export default async function VersusPage({
           href={shareUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#f5c518] px-5 py-3.5 font-mono text-sm font-bold text-[#0b0c0e] hover:bg-[#ffd645] transition-colors"
+          className="inline-flex items-center justify-center gap-2 bg-[#d9ff00] px-5 py-3.5 font-mono text-sm font-bold uppercase tracking-wider text-[#070708] hover:bg-[#f5b700] transition-colors"
         >
           <Share2 className="h-4 w-4" />
           call them out on X
@@ -165,8 +225,8 @@ export default async function VersusPage({
 
         <a
           href={pngUrl}
-          download={`fuds-vs-${a.handle}-${b.handle}.png`}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#343a46] bg-[#151820] px-5 py-3.5 font-mono text-sm font-bold text-white hover:border-[#f5c518] hover:text-[#f5c518] transition-colors"
+          download={`bear-toughness-vs-${a.handle}-${b.handle}.png`}
+          className="inline-flex items-center justify-center gap-2 border border-[#f2ece1]/25 bg-[#0e0e11] px-5 py-3.5 font-mono text-sm font-bold uppercase tracking-wider text-[#f2ece1] hover:border-[#d9ff00] hover:text-[#d9ff00] transition-colors"
         >
           <Download className="h-4 w-4" />
           download 1v1 png

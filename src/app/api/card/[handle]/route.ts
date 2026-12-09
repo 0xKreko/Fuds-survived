@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server';
-import { getOrBuildDossier } from '@/lib/dossier-service';
-import { CardFormat, renderDossierImage } from '@/lib/card-renderer';
-import { CardTone } from '@/types/dossier';
+import { getOrBuildToughnessReport } from '@/lib/toughness-service';
+import { parseCalibrationParams } from '@/lib/toughness-engine';
+import { CardFormat, renderToughnessImage } from '@/lib/card-renderer';
+import { CardTone } from '@/types/toughness';
 
 export const runtime = 'nodejs';
 
@@ -15,23 +16,24 @@ export async function GET(
   const rawFormat = searchParams.get('format');
   const format: CardFormat = rawFormat === 'story' ? 'story' : rawFormat === 'og' ? 'og' : 'feed';
   const tone: CardTone = searchParams.get('mode') === 'roast' ? 'roast' : 'flex';
-  const hideRage = searchParams.get('hideRage') === '1';
-  const rageIdx = Number(searchParams.get('rageIdx')) || 0;
+  const hideReceipt = searchParams.get('hideReceipt') === '1';
+  const receiptIdx = Number(searchParams.get('receiptIdx')) || 0;
   const download = searchParams.get('download') === '1';
+  const cal = parseCalibrationParams(searchParams);
 
-  const dossier = await getOrBuildDossier(handle);
-  const res = await renderDossierImage({
-    dossier,
+  const report = await getOrBuildToughnessReport(handle, cal);
+  const res = await renderToughnessImage({
+    report,
     format,
     tone,
-    hideRage,
-    rageIdx,
+    hideReceipt,
+    receiptIdx,
   });
 
   if (download) {
     res.headers.set(
       'Content-Disposition',
-      `attachment; filename="fuds-survived-${dossier.handle}-${format}-${tone}.png"`
+      `attachment; filename="bear-toughness-${report.handle}-${format}-${tone}.png"`
     );
   }
   res.headers.set('Cache-Control', 'public, max-age=300');

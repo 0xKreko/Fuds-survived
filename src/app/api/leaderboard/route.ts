@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
-import { getLeaderboard } from '@/lib/dossier-service';
+import { getToughnessLeaderboard } from '@/lib/toughness-service';
 
 export const runtime = 'nodejs';
 
 export async function GET() {
-  const entries = getLeaderboard();
-  return NextResponse.json({ entries });
+  const rows = getToughnessLeaderboard();
+  return NextResponse.json(rows, {
+    headers: {
+      'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+    },
+  });
 }

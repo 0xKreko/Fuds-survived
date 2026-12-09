@@ -25,20 +25,21 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: 'FUDS SURVIVED — 2026 Bear Market Survivor Dossier',
+  title: 'HOW TOUGH ARE U ON BEAR MARKET — Bear Activity → Bull Payoff',
   description:
-    'Type your X handle. Count how many 2026 crypto FUD waves you survived, uncover your most unhinged rage post, and challenge your mutuals 1v1.',
+    'Measure how consistently you stayed active on CT through the 2026 bear market — and calculate your Projected Bull Market Payoff if you never fold.',
   openGraph: {
-    title: 'FUDS SURVIVED — 2026 Bear Market Survivor Dossier',
+    title: 'HOW TOUGH ARE U ON BEAR MARKET?',
     description:
-      'Count how many 2026 FUD waves you survived, see your Exhibit A rage post, and mog your mutuals.',
+      'Your 2026 bear-market CT grind directly prices your next bull-market payoff. Test your Toughness Index now.',
     type: 'website',
     images: ['/api/og/0xKreko'],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'FUDS SURVIVED — 2026 Bear Market Survivor Dossier',
-    description: 'Count how many 2026 FUD waves you survived. Built for the CT trenches.',
+    title: 'HOW TOUGH ARE U ON BEAR MARKET?',
+    description:
+      'Measure your 2026 bear-market grit and see your projected Bull Market Multiplier.',
     images: ['/api/og/0xKreko'],
   },
 };
@@ -53,54 +54,60 @@ export default function RootLayout({
       lang="en"
       className={`${spaceGrotesk.variable} ${anton.variable} ${jetbrainsMono.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col text-[#f5f5f0] selection:bg-[#f5c518] selection:text-[#0b0c0e]">
-        <header className="sticky top-0 z-40 border-b border-[#262b34] bg-[#0b0c0e]/90 backdrop-blur-md">
-          <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+      <body className="min-h-full flex flex-col bg-[#070708] text-[#f2ece1] selection:bg-[#d9ff00] selection:text-[#070708]">
+        {/* Brutalist Editorial Header */}
+        <header className="sticky top-0 z-40 border-b border-[#f2ece1]/12 bg-[#070708]/88 backdrop-blur-md">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-3.5">
             <Link
               href="/"
-              className="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f5c518] rounded"
+              className="flex items-center gap-3 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d9ff00]"
             >
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-[#f5c518] font-[family-name:var(--font-anton)] text-base text-[#0b0c0e] tracking-wider">
-                FS
+              <span className="inline-flex h-8 w-8 items-center justify-center bg-[#d9ff00] font-[family-name:var(--font-anton)] text-lg text-[#070708] tracking-tight">
+                BT
               </span>
-              <span className="font-[family-name:var(--font-anton)] text-xl tracking-widest text-[#f5f5f0] group-hover:text-[#f5c518] transition-colors">
-                FUDS SURVIVED
-              </span>
+              <div className="leading-none">
+                <span className="block font-[family-name:var(--font-anton)] text-lg sm:text-xl tracking-[0.06em] text-[#f2ece1] group-hover:text-[#d9ff00] transition-colors">
+                  BEAR TOUGHNESS
+                </span>
+                <span className="hidden sm:block font-mono text-[10px] tracking-[0.18em] text-[#9e978b] uppercase">
+                  2026 CT CONVICTION → BULL PAYOFF
+                </span>
+              </div>
             </Link>
 
-            <nav aria-label="Main navigation" className="flex items-center gap-2 sm:gap-4 font-mono text-xs sm:text-sm">
+            <nav aria-label="Main navigation" className="flex items-center gap-2 sm:gap-3 font-mono text-xs uppercase tracking-wider">
               <Link
                 href="/vs/0xKreko/ct_tourist"
-                className="rounded border border-[#2a303b] bg-[#14171d] px-2.5 py-1.5 text-[#d1d5db] hover:border-[#f5c518] hover:text-[#f5c518] transition-colors"
+                className="border border-[#f2ece1]/20 px-3 py-1.5 text-[#f2ece1] hover:border-[#d9ff00] hover:text-[#d9ff00] transition-colors"
               >
                 1v1 vs
               </Link>
               <Link
                 href="/leaderboard"
-                className="rounded border border-[#2a303b] bg-[#14171d] px-2.5 py-1.5 text-[#d1d5db] hover:border-[#f5c518] hover:text-[#f5c518] transition-colors"
+                className="border border-[#f2ece1]/20 px-3 py-1.5 text-[#f2ece1] hover:border-[#f5b700] hover:text-[#f5b700] transition-colors"
               >
-                leaderboard
+                ranks
               </Link>
             </nav>
           </div>
         </header>
 
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 relative">{children}</main>
 
-        <footer className="border-t border-[#222730] bg-[#090a0c] py-6 mt-12">
-          <div className="mx-auto flex max-w-5xl flex-col sm:flex-row items-center justify-between gap-3 px-4 font-mono text-xs text-[#9ca3af]">
+        <footer className="border-t border-[#f2ece1]/12 bg-[#050506] py-7 mt-16">
+          <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 font-mono text-[11px] tracking-wider text-[#9e978b]">
             <p>
-              built for the 2026 ct trenches · inspired by{' '}
+              FORGED IN THE 2026 BEAR TRENCHES · BY{' '}
               <a
                 href="https://x.com/0xKreko"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#f5c518] underline decoration-[#f5c518]/40 hover:decoration-[#f5c518]"
+                className="text-[#d9ff00] underline underline-offset-4 hover:text-[#f5b700]"
               >
                 @0xKreko
               </a>
             </p>
-            <p>public data only · fear &amp; greed via alternative.me</p>
+            <p>PROJECTIONS ARE FOR CT CONVICTION FUN — NOT FINANCIAL ADVICE</p>
           </div>
         </footer>
       </body>

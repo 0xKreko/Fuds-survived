@@ -1,9 +1,10 @@
-import { CardTone, Dossier, VersusResult } from '@/types/dossier';
+import { CardTone, ToughnessReport, VersusReport } from '@/types/toughness';
+import { encodeCalibrationParams } from './toughness-engine';
 
 export function getSiteUrl(): string {
   const env = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (env) return env.replace(/\/$/, '');
-  return 'https://fudssurvived.xyz';
+  return 'https://fuds-survived.vercel.app';
 }
 
 export function sanitizeHandle(input: string): string {
@@ -14,36 +15,48 @@ export function sanitizeHandle(input: string): string {
     .slice(0, 20);
 }
 
+function buildCalibrationQuerySuffix(report: ToughnessReport): string {
+  if (report.sourceMode === 'calibrated' && report.calibration) {
+    return `?${encodeCalibrationParams(report.calibration)}`;
+  }
+  return '';
+}
+
 export function buildXShareIntent(params: {
-  dossier: Dossier;
+  report: ToughnessReport;
   tone: CardTone;
   siteUrl?: string;
   challengeMutual?: string;
 }): string {
-  const { dossier, tone, challengeMutual } = params;
+  const { report, tone, challengeMutual } = params;
   const base = (params.siteUrl || getSiteUrl()).replace(/\/$/, '');
   const cleanMutual = challengeMutual ? sanitizeHandle(challengeMutual) : '';
+  const calSuffix = buildCalibrationQuerySuffix(report);
 
   let text = '';
-  let url = `${base}/u/${encodeURIComponent(dossier.handle)}`;
+  let url = `${base}/u/${encodeURIComponent(report.handle)}${calSuffix}`;
 
   if (cleanMutual) {
-    url = `${base}/vs/${encodeURIComponent(dossier.handle)}/${encodeURIComponent(cleanMutual)}`;
-    text = `survived ${dossier.fudsSurvived} fud waves in 2026 (${dossier.score}/100 · ${dossier.badge.toLowerCase()} ${dossier.badgeEmoji})\n\n@${cleanMutual} let's see ur trench card, i know u panic sold 💀\n\ncount ur fuds ↓`;
+    url = `${base}/vs/${encodeURIComponent(report.handle)}/${encodeURIComponent(cleanMutual)}${calSuffix}`;
+    text = `bear market toughness: ${report.score}/100 (${report.tierName.toLowerCase()}) -> projected ${report.bullProjection.multiplierLabel} bull payoff if i stay consistent\n\n@${cleanMutual} let's see ur bear toughness score, i know u folded 💀\n\ntest urs ↓`;
   } else if (tone === 'roast') {
-    text = `${dossier.fudsSurvived} fud waves survived. ${dossier.punchlineRoast}\n\nbadge: ${dossier.badge.toLowerCase()} ${dossier.badgeEmoji} (${dossier.score}/100)\n\ncheck how cooked u were in 2026 ↓`;
-  } else if (dossier.score < 35) {
-    text = `only survived ${dossier.fudsSurvived} fud waves in 2026 (${dossier.badge.toLowerCase()} ${dossier.badgeEmoji}) 😭\n\ni touched grass while ct burned. see ur score ↓`;
+    text = `${report.headlineRoast}\n\nbear market toughness: ${report.score}/100 (${report.tierName.toLowerCase()}) · ${report.bullProjection.multiplierLabel} bull payoff (${report.bullProjection.exitTier.toLowerCase()})\n\nsee how tough u are on bear market ↓`;
+  } else if (report.score < 25) {
+    text = `bear market toughness: ${report.score}/100 (${report.tierName.toLowerCase()}) 😭\n\nonly ${report.bullProjection.multiplierLabel} projected bull payoff unless i lock back in. check urs ↓`;
   } else {
-    text = `survived ${dossier.fudsSurvived} fud waves in the 2026 bear market.\n\n${dossier.badge.toLowerCase()} ${dossier.badgeEmoji} · ${dossier.score}/100 (top ${dossier.rarityPct}%)\n"${dossier.punchlineFlex}"\n\ncount ur fuds ↓`;
+    text = `bear market toughness: ${report.score}/100 (${report.tierName.toLowerCase()}) -> projected ${report.bullProjection.multiplierLabel} bull payoff if i stay consistent\n\n${report.activeBearWeeks}/52 bear weeks · $10k -> ${report.bullProjection.projectedFrom10kLabel} (${report.bullProjection.exitTier.toLowerCase()})\n\nhow tough are u on bear market? ↓`;
   }
 
   return `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
 }
 
-export function buildVersusShareIntent(vs: VersusResult, siteUrl?: string): string {
+export function buildVersusShareIntent(
+  vs: VersusReport,
+  siteUrl?: string
+): string {
   const base = (siteUrl || getSiteUrl()).replace(/\/$/, '');
-  const url = `${base}/vs/${encodeURIComponent(vs.userA.handle)}/${encodeURIComponent(vs.userB.handle)}`;
-  const text = `${vs.headline}\n\n@${vs.userA.handle}: ${vs.userA.fudsSurvived} fuds (${vs.userA.score}/100)\n@${vs.userB.handle}: ${vs.userB.fudsSurvived} fuds (${vs.userB.score}/100)\n\nrun a trench 1v1 ↓`;
+  const calSuffix = buildCalibrationQuerySuffix(vs.userA);
+  const url = `${base}/vs/${encodeURIComponent(vs.userA.handle)}/${encodeURIComponent(vs.userB.handle)}${calSuffix}`;
+  const text = `${vs.headline}\n\n@${vs.userA.handle}: ${vs.userA.score}/100 (${vs.userA.bullProjection.multiplierLabel})\n@${vs.userB.handle}: ${vs.userB.score}/100 (${vs.userB.bullProjection.multiplierLabel})\n\nrun a bear market 1v1 ↓`;
   return `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
 }

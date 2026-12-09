@@ -1,17 +1,23 @@
-import { NextResponse } from 'next/server';
-import { getOrBuildDossier } from '@/lib/dossier-service';
+import { NextRequest, NextResponse } from 'next/server';
+import { parseCalibrationParams } from '@/lib/toughness-engine';
+import { getOrBuildToughnessReport } from '@/lib/toughness-service';
 
 export const runtime = 'nodejs';
 
 export async function GET(
-  _req: Request,
+  req: NextRequest,
   context: { params: Promise<{ handle: string }> }
 ) {
   const { handle } = await context.params;
-  const dossier = await getOrBuildDossier(handle);
-  return NextResponse.json(dossier, {
+  const { searchParams } = new URL(req.url);
+  const calibration = parseCalibrationParams(searchParams);
+  const report = await getOrBuildToughnessReport(handle, calibration);
+
+  return NextResponse.json(report, {
     headers: {
-      'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+      'Cache-Control': calibration
+        ? 'public, max-age=60, s-maxage=300'
+        : 'public, s-maxage=300, stale-while-revalidate=600',
     },
   });
 }

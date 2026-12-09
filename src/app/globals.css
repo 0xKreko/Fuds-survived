@@ -1,84 +1,139 @@
 @import "tailwindcss";
 
 :root {
-  --bg-concrete: #0b0c0e;
-  --bg-panel: #13161b;
-  --bg-elevated: #1a1e25;
-  --border-steel: #2a303b;
-  --text-chalk: #f5f5f0;
-  --text-muted: #a1a8b5;
-  --accent-hazard: #f5c518;
-  --accent-rage: #ff3b30;
-  --accent-build: #22c55e;
+  --obsidian: #070708;
+  --obsidian-soft: #0f0f12;
+  --bone: #f2ece1;
+  --bone-muted: #9e978b;
+  --bullion: #f5b700;
+  --acid: #d9ff00;
+  --bear-red: #e11d2e;
 }
 
 @theme inline {
-  --color-background: var(--bg-concrete);
-  --color-foreground: var(--text-chalk);
+  --color-background: var(--obsidian);
+  --color-foreground: var(--bone);
   --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
   --font-display: var(--font-anton), Impact, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
+html {
+  background-color: var(--obsidian);
+  color: var(--bone);
+}
+
 body {
-  background-color: var(--bg-concrete);
-  color: var(--text-chalk);
+  background-color: var(--obsidian);
+  color: var(--bone);
   font-family: var(--font-space-grotesk), system-ui, sans-serif;
-  background-image:
-    radial-gradient(circle at 20% 0%, rgba(245, 197, 24, 0.06), transparent 40%),
-    radial-gradient(circle at 85% 20%, rgba(255, 59, 48, 0.05), transparent 35%),
-    linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+  overflow-x: hidden;
 }
 
-.hazard-tape {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    #f5c518 0px,
-    #f5c518 14px,
-    #111317 14px,
-    #111317 28px
+/* Subtle analog risograph grain overlay */
+.riso-grain {
+  background-image: radial-gradient(rgba(242, 236, 225, 0.045) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Editorial hairline divider */
+.hairline {
+  border-color: rgba(242, 236, 225, 0.14);
+}
+
+/* Holographic metallic sheen overlay on 3D foil collector card */
+.foil-glare {
+  background: radial-gradient(
+    circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(245, 183, 0, 0.22) 0%,
+    rgba(217, 255, 0, 0.08) 24%,
+    transparent 62%
   );
+  mix-blend-mode: screen;
 }
 
-.concrete-card {
-  background: linear-gradient(180deg, #14171d 0%, #101217 55%, #0c0e12 100%);
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
-@keyframes stamp-slam {
+.animate-marquee {
+  animation: marquee-scroll 26s linear infinite;
+}
+
+@keyframes slam-in {
   0% {
     opacity: 0;
-    transform: scale(2.1) rotate(-14deg);
+    transform: scale(1.65) translateY(8px);
+    filter: blur(4px);
   }
   70% {
     opacity: 1;
-    transform: scale(0.95) rotate(-6deg);
+    transform: scale(0.97) translateY(0);
+    filter: blur(0px);
   }
   100% {
     opacity: 1;
-    transform: scale(1) rotate(-6deg);
+    transform: scale(1) translateY(0);
+    filter: blur(0px);
   }
 }
 
-.animate-stamp {
-  animation: stamp-slam 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.animate-slam {
+  animation: slam-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-@keyframes flap-tick {
+@keyframes pulse-ring {
   0% {
-    transform: scaleY(0.86);
+    transform: scale(0.85);
     opacity: 0.7;
   }
   100% {
-    transform: scaleY(1);
-    opacity: 1;
+    transform: scale(1.45);
+    opacity: 0;
   }
 }
 
-.animate-flap {
-  animation: flap-tick 0.14s ease-out;
+.animate-pulse-ring {
+  animation: pulse-ring 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom brutalist range slider */
+input[type='range'].bear-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(242, 236, 225, 0.12);
+  height: 6px;
+  border-radius: 0px;
+}
+
+input[type='range'].bear-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  background: #d9ff00;
+  border: 2px solid #070708;
+  cursor: pointer;
+}
+
+input[type='range'].bear-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  background: #d9ff00;
+  border: 2px solid #070708;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-slam,
+  .animate-pulse-ring {
+    animation: none !important;
+  }
 }
